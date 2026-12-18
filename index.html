@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusFlow — 대학생을 위한 스마트 학습 플래너</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-light: #eef2ff;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .nav-container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .logo-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+    }
+
+    nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    .section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .hero h1 {
+      font-size: 1.7rem;
+      margin-bottom: 6px;
+    }
+
+    .hero p {
+      opacity: 0.92;
+      font-size: 0.98rem;
+    }
+
+    .hero-btn {
+      background: #fff;
+      color: var(--primary);
+      border: none;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .hero-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .progress-wrap {
+      margin-top: 10px;
+      background: var(--bg);
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .planner-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .task-form {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .task-form {
+        grid-template-columns: 1fr 1fr;
+      }
+      .task-form input[type="text"] {
+        grid-column: 1 / -1;
+      }
+      .task-form button {
+        grid-column: 1 / -1;
+      }
+    }
+
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 0.94rem;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.2s, opacity 0.2s;
+    }
+
+    .task-item.completed {
+      opacity: 0.65;
+      background: #f8fafc;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-checkbox {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-info {
+      min-width: 0;
+    }
+
+    .task-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      word-break: break-word;
+    }
+
+    .task-item.completed .task-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .task-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.76rem;
+    }
+
+    .badge-subject {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .badge-high {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .badge-medium {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .badge-low {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .btn-delete {
+      border: none;
+      background: #fef2f2;
+      color: var(--danger);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-delete:hover {
+      background: #fee2e2;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .about-grid h3 {
+      margin-bottom: 8px;
+      color: var(--primary);
+      font-size: 1.08rem;
+    }
+
+    .about-grid p, .about-grid li {
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .about-grid ul {
+      padding-left: 18px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding: 20px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-container">
+      <a href="#" class="logo" onclick="showSection('dashboard'); return false;">
+        <span class="logo-badge">FF</span>
+        <span>FocusFlow</span>
+      </a>
+      <nav>
+        <button class="nav-btn active" data-target="dashboard" onclick="showSection('dashboard')">대시보드</button>
+        <button class="nav-btn" data-target="planner" onclick="showSection('planner')">학습 플래너</button>
+        <button class="nav-btn" data-target="about" onclick="showSection('about')">서비스 소개</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. 대시보드 섹션 -->
+    <section id="dashboard" class="section active">
+      <div class="hero">
+        <div>
+          <h1>오늘의 학습 흐름을 한눈에</h1>
+          <p>과목별 과제와 시험 일정을 정리하고, 완료율로 학습 진행 상황을 실시간 확인하세요.</p>
+        </div>
+        <button class="hero-btn" onclick="showSection('planner')">+ 새 학습 과제 추가</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="card">
+          <div class="stat-label">전체 학습 과제</div>
+          <div class="stat-value" id="stat-total">0</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">완료한 과제</div>
+          <div class="stat-value" id="stat-completed" style="color: var(--success);">0</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">남은 과제</div>
+          <div class="stat-value" id="stat-remaining" style="color: var(--warning);">0</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">전체 달성률</div>
+          <div class="stat-value" id="stat-rate" style="color: var(--primary);">0%</div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="planner-header">
+          <h2>다가오는 주요 과제</h2>
+          <button class="nav-btn" style="color: var(--primary);" onclick="showSection('planner')">전체 보기 →</button>
+        </div>
+        <div id="upcoming-list" class="task-list"></div>
+      </div>
+    </section>
+
+    <!-- 2. 학습 플래너 섹션 -->
+    <section id="planner" class="section">
+      <div class="card" style="margin-bottom: 20px;">
+        <h2 style="margin-bottom: 14px;">학습 과제 등록</h2>
+        <form id="task-form" class="task-form">
+          <input type="text" id="task-title" placeholder="과제 또는 학습 내용을 입력하세요" required />
+          <select id="task-subject">
+            <option value="데이터 리터러시">데이터 리터러시</option>
+            <option value="프로그래밍">프로그래밍</option>
+            <option value="경영학">경영학</option>
+            <option value="외국어">외국어</option>
+            <option value="기타">기타</option>
+          </select>
+          <select id="task-priority">
+            <option value="high">높음</option>
+            <option value="medium" selected>보통</option>
+            <option value="low">낮음</option>
+          </select>
+          <input type="date" id="task-due" required />
+          <button type="submit" class="btn-primary">추가</button>
+        </form>
+
+        <div class="filter-bar" id="filter-bar">
+          <button class="filter-chip active" data-filter="전체">전체</button>
+          <button class="filter-chip" data-filter="데이터 리터러시">데이터 리터러시</button>
+          <button class="filter-chip" data-filter="프로그래밍">프로그래밍</button>
+          <button class="filter-chip" data-filter="경영학">경영학</button>
+          <button class="filter-chip" data-filter="외국어">외국어</button>
+          <button class="filter-chip" data-filter="기타">기타</button>
+        </div>
+
+        <div id="task-list" class="task-list"></div>
+      </div>
+    </section>
+
+    <!-- 3. 서비스 소개 섹션 -->
+    <section id="about" class="section">
+      <div class="card">
+        <h2>FocusFlow 서비스 소개</h2>
+        <p style="color: var(--muted); margin-top: 8px;">
+          FocusFlow는 여러 과목의 과제와 마감 일정을 놓치기 쉬운 대학생을 위해 만든 경량 학습 플래너 웹 서비스입니다.
+          복잡한 회원가입 없이 브라우저에서 즉시 사용할 수 있으며, LocalStorage를 통해 새로고침 후에도 학습 기록이 유지됩니다.
+        </p>
+
+        <div class="about-grid">
+          <div class="card" style="box-shadow: none;">
+            <h3>핵심 기능</h3>
+            <ul>
+              <li>과목, 우선순위, 마감일 기반 과제 등록</li>
+              <li>과목별 필터링으로 집중 학습 관리</li>
+              <li>완료 체크 시 달성률 및 진행 바 실시간 계산</li>
+              <li>브라우저 LocalStorage 자동 저장</li>
+            </ul>
+          </div>
+          <div class="card" style="box-shadow: none;">
+            <h3>사용 기술</h3>
+            <ul>
+              <li>HTML5 / CSS3 (반응형 Flexbox & Grid)</li>
+              <li>Vanilla JavaScript (ES6+)</li>
+              <li>Vercel 정적 웹 배포</li>
+            </ul>
+          </div>
+          <div class="card" style="box-shadow: none;">
+            <h3>프로젝트 정보</h3>
+            <p>Data Literacy Foundations — Assignment 4</p>
+            <p style="margin-top: 6px;">PRD 기반 AI 협업 웹 서비스 구현 및 배포 프로젝트</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    FocusFlow — Smart Study Planner for University Students · 2026
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "focusflow_tasks_v1";
+
+    const defaultTasks = [
+      {
+        id: 1,
+        title: "Assignment 4 PRD 문서 최종 검토",
+        subject: "데이터 리터러시",
+        priority: "high",
+        due: "2026-12-17",
+        completed: true
+      },
+      {
+        id: 2,
+        title: "FocusFlow Vercel 배포 URL 확인",
+        subject: "프로그래밍",
+        priority: "high",
+        due: "2026-12-18",
+        completed: false
+      },
+      {
+        id: 3,
+        title: "기말고사 핵심 개념 요약 정리",
+        subject: "경영학",
+        priority: "medium",
+        due: "2026-12-21",
+        completed: false
+      }
+    ];
+
+    let tasks = loadTasks();
+    let currentFilter = "전체";
+
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error("Failed to load tasks:", e);
+      }
+      return [...defaultTasks];
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    function showSection(sectionId) {
+      document.querySelectorAll(".section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === sectionId);
+      });
+      document.querySelectorAll(".nav-btn[data-target]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.target === sectionId);
+      });
+    }
+
+    function getPriorityLabel(priority) {
+      if (priority === "high") return "높음";
+      if (priority === "medium") return "보통";
+      return "낮음";
+    }
+
+    function renderStats() {
+      const total = tasks.length;
+      const completed = tasks.filter((t) => t.completed).length;
+      const remaining = total - completed;
+      const rate = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+      document.getElementById("stat-total").textContent = total;
+      document.getElementById("stat-completed").textContent = completed;
+      document.getElementById("stat-remaining").textContent = remaining;
+      document.getElementById("stat-rate").textContent = rate + "%";
+      document.getElementById("progress-bar").style.width = rate + "%";
+    }
+
+    function createTaskElement(task) {
+      const item = document.createElement("div");
+      item.className = "task-item" + (task.completed ? " completed" : "");
+
+      item.innerHTML = `
+        <div class="task-left">
+          <input type="checkbox" class="task-checkbox" ${task.completed ? "checked" : ""} />
+          <div class="task-info">
+            <div class="task-title"></div>
+            <div class="task-meta">
+              <span class="badge badge-subject">${task.subject}</span>
+              <span class="badge badge-${task.priority}">우선순위: ${getPriorityLabel(task.priority)}</span>
+              <span>마감: ${task.due}</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn-delete">삭제</button>
+      `;
+
+      item.querySelector(".task-title").textContent = task.title;
+      item.querySelector(".task-checkbox").addEventListener("change", () => toggleTask(task.id));
+      item.querySelector(".btn-delete").addEventListener("click", () => deleteTask(task.id));
+      return item;
+    }
+
+    function renderTasks() {
+      const listEl = document.getElementById("task-list");
+      const upcomingEl = document.getElementById("upcoming-list");
+      listEl.innerHTML = "";
+      upcomingEl.innerHTML = "";
+
+      const filtered = currentFilter === "전체"
+        ? tasks
+        : tasks.filter((t) => t.subject === currentFilter);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">등록된 학습 과제가 없습니다. 위에서 새 과제를 추가해 보세요.</div>`;
+      } else {
+        filtered
+          .slice()
+          .sort((a, b) => a.due.localeCompare(b.due))
+          .forEach((task) => listEl.appendChild(createTaskElement(task)));
+      }
+
+      const upcoming = tasks
+        .filter((t) => !t.completed)
+        .sort((a, b) => a.due.localeCompare(b.due))
+        .slice(0, 3);
+
+      if (upcoming.length === 0) {
+        upcomingEl.innerHTML = `<div class="empty-state">모든 과제를 완료했습니다! 훌륭합니다.</div>`;
+      } else {
+        upcoming.forEach((task) => upcomingEl.appendChild(createTaskElement(task)));
+      }
+
+      renderStats();
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t));
+      saveTasks();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter((t) => t.id !== id);
+      saveTasks();
+      renderTasks();
+    }
+
+    document.getElementById("task-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById("task-title");
+      const subjectInput = document.getElementById("task-subject");
+      const priorityInput = document.getElementById("task-priority");
+      const dueInput = document.getElementById("task-due");
+
+      const newTask = {
+        id: Date.now(),
+        title: titleInput.value.trim(),
+        subject: subjectInput.value,
+        priority: priorityInput.value,
+        due: dueInput.value,
+        completed: false
+      };
+
+      if (!newTask.title) return;
+
+      tasks.push(newTask);
+      saveTasks();
+      renderTasks();
+      titleInput.value = "";
+    });
+
+    document.querySelectorAll(".filter-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentFilter = chip.dataset.filter;
+        renderTasks();
+      });
+    });
+
+    // 오늘 날짜를 마감일 기본값으로 설정
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("task-due").value = today;
+
+    renderTasks();
+  </script>
+</body>
+</html>
